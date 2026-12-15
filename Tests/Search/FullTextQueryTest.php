@@ -24,7 +24,9 @@ final class FullTextQueryTest extends TestCase
         yield 'a word becomes a required prefix' => ['factur', '+factur*'];
         yield 'every word is required' => ['facture eau', '+facture* +eau*'];
         yield 'accents stay as typed (the collation folds them)' => ['électricité', '+électricité*'];
-        yield 'a quoted phrase stays a phrase' => ['"avis de passage" eau', '+"avis passage" +eau*'];
+        yield 'a quoted phrase stays a phrase, its short words kept' => ['"avis de passage" eau', '+"avis de passage" +eau*'];
+        yield 'a phrase of stopwords alone is dropped' => ['"de la" eau', '+eau*'];
+        yield 'operators inside a phrase are removed' => ['"avis (de) -passage*"', '+"avis de passage"'];
         yield 'a typed operator is removed, not obeyed' => ['-facture +eau* (gaz) ~élec <a> @x', '+facture* +eau* +gaz* +élec*'];
         yield 'a lone quote or parenthesis does not break' => ['facture "eau (', '+facture* +eau*'];
         yield 'short words and stopwords are dropped' => ['la facture of the eau', '+facture* +eau*'];

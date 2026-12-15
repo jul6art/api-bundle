@@ -125,7 +125,8 @@ MODE)`, the most relevant rows first. What a person types is turned into a caref
 `Search\FullTextQuery::boolean()`:
 
 - each word becomes a required prefix — `factur` finds « facture » and « factures »;
-- a phrase between double quotes stays a phrase;
+- a phrase between double quotes stays a phrase, every word of it kept — InnoDB matches a phrase on its
+  words in order, short words and stopwords included;
 - every operator typed (`+ - < > ( ) ~ * " @`) is removed rather than obeyed — a stray `-` must not
   exclude, a lone `(` must not break the query;
 - a word shorter than the index's minimum token size (InnoDB: 3) or in InnoDB's default stopword list

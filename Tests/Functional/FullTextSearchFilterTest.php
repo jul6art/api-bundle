@@ -26,7 +26,7 @@ final class FullTextSearchFilterTest extends FilterTestCase
         $dql = $this->applyFilter(new FullTextSearchFilter(), $this->parameter('q', 'factur "avis de passage" -(', properties: ['name', 'status']), $queryBuilder);
 
         self::assertStringContainsString('MATCH_AGAINST(w.name, w.status, :fulltext_p1) > 0', $dql);
-        self::assertSame('+"avis passage" +factur*', $queryBuilder->getParameter('fulltext_p1')?->getValue());
+        self::assertSame('+"avis de passage" +factur*', $queryBuilder->getParameter('fulltext_p1')?->getValue());
     }
 
     public function testTheRelevanceComesFirstAndAnOrderAlreadyThereFollows(): void

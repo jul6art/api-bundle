@@ -8,7 +8,9 @@ namespace Jul6Art\ApiBundle\Search;
  * What a person types in a search box, turned into a careful boolean full-text query.
  *
  * - each word becomes a required prefix, `+word*`: `factur` finds « facture » and « factures »;
- * - a phrase between double quotes stays a phrase, `+"exact words"`;
+ * - a phrase between double quotes stays a phrase, `+"exact words"`, EVERY word kept: InnoDB matches a phrase on
+ *   its words in order, short words and stopwords included — `"avis passage"` does not find « avis de passage »;
+ *   a phrase of nothing but such words is dropped (it would match nothing);
  * - every operator typed (`+ - < > ( ) ~ * " @`) is removed rather than obeyed: a stray `-` must not
  *   exclude, a lone `(` must not break the query;
  * - a word shorter than the index's minimum token size (InnoDB: 3) or in InnoDB's default stopword
@@ -34,14 +36,14 @@ final class FullTextQuery
 
         preg_match_all('/"([^"]*)"/u', $input, $phrases);
         foreach ($phrases[1] as $phrase) {
-            $words = self::words($phrase, $minLength);
-            if ([] !== $words) {
+            $words = self::split($phrase);
+            if ([] !== self::searchable($words, $minLength)) {
                 $terms[] = '+"'.implode(' ', $words).'"';
             }
         }
 
         $rest = (string) preg_replace('/"[^"]*"/u', ' ', $input);
-        foreach (self::words($rest, $minLength) as $word) {
+        foreach (self::searchable(self::split($rest), $minLength) as $word) {
             $terms[] = '+'.$word.'*';
         }
 
@@ -51,17 +53,24 @@ final class FullTextQuery
     }
 
     /**
+     * The words of a text: letters and digits, every operator and punctuation a separator.
+     *
      * @return list<string>
      */
-    private static function words(string $text, int $minLength): array
+    private static function split(string $text): array
     {
-        $words = [];
-        foreach (preg_split('/[^\p{L}\p{N}]+/u', $text, -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
-            if (mb_strlen($word) >= $minLength && !\in_array(mb_strtolower($word), self::STOPWORDS, true)) {
-                $words[] = $word;
-            }
-        }
+        return preg_split('/[^\p{L}\p{N}]+/u', $text, -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+    }
 
-        return $words;
+    /**
+     * The words the index stored: long enough, and not a stopword.
+     *
+     * @param list<string> $words
+     *
+     * @return list<string>
+     */
+    private static function searchable(array $words, int $minLength): array
+    {
+        return array_values(array_filter($words, static fn (string $word): bool => mb_strlen($word) >= $minLength && !\in_array(mb_strtolower($word), self::STOPWORDS, true)));
     }
 }
