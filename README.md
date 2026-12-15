@@ -113,6 +113,46 @@ category still matches on its own name —, an embeddable's column (`address.cit
 holder rather than joined, and a non-scalar or empty term filters nothing rather than producing
 `LIKE '%%'`.
 
+### Full-text search over a `FULLTEXT` index (MariaDB, MySQL)
+
+```php
+#[ORM\Index(name: 'ft_document_text', columns: ['title', 'text'], flags: ['fulltext'])]
+#[QueryParameter(key: 'q', filter: new FullTextSearchFilter(), properties: ['title', 'text'])]
+```
+
+`?q=factur électricité` becomes `MATCH (title, text) AGAINST ('+factur* +électricité*' IN BOOLEAN
+MODE)`, the most relevant rows first. What a person types is turned into a careful boolean query by
+`Search\FullTextQuery::boolean()`:
+
+- each word becomes a required prefix — `factur` finds « facture » and « factures »;
+- a phrase between double quotes stays a phrase;
+- every operator typed (`+ - < > ( ) ~ * " @`) is removed rather than obeyed — a stray `-` must not
+  exclude, a lone `(` must not break the query;
+- a word shorter than the index's minimum token size (InnoDB: 3) or in InnoDB's default stopword list
+  is dropped: required, it would match nothing. Nothing searchable left: the filter filters nothing.
+
+Accents are left as typed: a `utf8mb4_unicode_ci` column folds them, so `électricité` finds
+« electricite ». The relevance is selected `AS HIDDEN` and placed **first** in the ORDER BY; an
+ordering filter of the same request (a clicked column) follows it as a tie-breaker. Pass
+`new FullTextSearchFilter(orderByRelevance: false)` to keep the request's order alone.
+
+> ⚠️ **It needs its DQL function registered**, like `JSON_TEXT` below — without it the filter refuses
+> at once and names the line to add:
+>
+> ```yaml
+> # config/packages/doctrine.yaml
+> doctrine:
+>     orm:
+>         dql:
+>             string_functions:
+>                 MATCH_AGAINST: Jul6Art\ApiBundle\Doctrine\DQL\MatchAgainstFunction
+> ```
+>
+> `MATCH_AGAINST(e.a, e.b, :query)` is usable in any DQL of the application too (compare it to zero
+> in a WHERE). On a platform without `MATCH … AGAINST` (PostgreSQL, SQLite) it refuses when the SQL
+> is written, rather than letting the database answer with a syntax error. A query written by hand
+> carries its own tenant condition: a Doctrine filter applies to DQL, not to native SQL.
+
 ### Filtering on a relation — by identifier OR by IRI
 
 ```php

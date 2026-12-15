@@ -6,6 +6,7 @@ namespace Jul6Art\ApiBundle\Tests\Fixtures;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Jul6Art\ApiBundle\ApiBundle;
+use Jul6Art\ApiBundle\Doctrine\DQL\MatchAgainstFunction;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
@@ -177,6 +178,8 @@ final class TestKernel extends Kernel
             ],
             'orm' => [
                 'controller_resolver' => ['auto_mapping' => false],
+                // The full-text filter's function, registered as an application would (README).
+                'dql' => ['string_functions' => ['MATCH_AGAINST' => MatchAgainstFunction::class]],
                 'mappings' => [
                     'ApiBundleTests' => [
                         'type' => 'attribute',
