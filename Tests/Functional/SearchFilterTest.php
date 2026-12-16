@@ -192,7 +192,7 @@ final class SearchFilterTest extends FilterTestCase
 
     public function testANonYearValueIsIgnored(): void
     {
-        self::assertStringNotContainsString('WHERE', $this->applyFilter(new YearFilter(), $this->parameter('issuedAt', 'l\'an dernier', 'issuedAt')));
+        self::assertStringNotContainsString('WHERE', $this->applyFilter(new YearFilter(), $this->parameter('issuedAt', "l'an dernier", 'issuedAt')));
     }
 
     /**
