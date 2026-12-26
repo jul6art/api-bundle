@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 
@@ -43,6 +44,11 @@ return RectorConfig::configure()
         // the test fixtures stay representative of real consumer code.
         ClassPropertyAssignToConstructorPromotionRector::class => [
             __DIR__.'/Tests/Fixtures/Entity',
+        ],
+        // `@return ClassMetadata<object>|null` is not useless: without it PHPStan no longer knows the
+        // type parameter of the class (missingType.generics).
+        RemoveUselessUnionReturnDocblockRector::class => [
+            __DIR__.'/Filter/ParameterFilterTrait.php',
         ],
     ])
     ->withImportNames(importShortClasses: false, removeUnusedImports: true);
